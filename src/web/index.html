@@ -76,7 +76,7 @@
                                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                                 </svg>
                             </span>
-                            <input type="password" placeholder="请输入密码" id="password">
+                            <input type="password" placeholder="请输入密码" id="password" autocomplete="off">
                             <span class="input-icon-right" id="togglePassword">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -114,15 +114,13 @@
                         <div class="action-item">
                             <span class="action-icon">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                    <polyline points="14 2 14 8 20 8"/>
-                                    <line x1="16" y1="13" x2="8" y2="13"/>
-                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                                    <line x1="1" y1="10" x2="23" y2="10"/>
                                 </svg>
                             </span>
                             <div>
-                                <span class="action-title">日志查看</span>
-                                <span class="action-desc">查看登录日志记录</span>
+                                <span class="action-title">网费充值</span>
+                                <span class="action-desc">跳转到校园网缴费页面</span>
                             </div>
                         </div>
                     </div>
@@ -180,7 +178,7 @@
                             </div>
                             <div class="status-text">
                                 <span class="status-label">WiFi 状态</span>
-                                <span class="status-value connected">已连接：BJTU-Student</span>
+                                <span class="status-value">检测中...</span>
                             </div>
                         </div>
                         <div class="status-right">
@@ -191,7 +189,7 @@
                                 <span class="bar bar4"></span>
                                 <span class="bar bar5"></span>
                             </div>
-                            <span class="status-badge connected">已连接</span>
+                            <span class="status-badge">—</span>
                         </div>
                     </div>
 
@@ -206,7 +204,7 @@
                             </div>
                             <div class="status-text">
                                 <span class="status-label">网络状态</span>
-                                <span class="status-value connected">已连接到互联网</span>
+                                <span class="status-value">检测中...</span>
                             </div>
                         </div>
                         <div class="status-right">
@@ -217,7 +215,7 @@
                                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                                 </svg>
                             </div>
-                            <span class="status-badge normal">正常</span>
+                            <span class="status-badge">—</span>
                         </div>
                     </div>
                 </div>
@@ -245,41 +243,7 @@
                         </button>
                     </div>
                     <div class="log-content" id="logContent">
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:15]</span>
-                            <span class="log-tag info">[信息]</span>
-                            <span class="log-msg">程序启动</span>
-                        </div>
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:16]</span>
-                            <span class="log-tag info">[信息]</span>
-                            <span class="log-msg">检测网络环境...</span>
-                        </div>
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:16]</span>
-                            <span class="log-tag info">[信息]</span>
-                            <span class="log-msg">已连接 WiFi：BJTU-Student</span>
-                        </div>
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:17]</span>
-                            <span class="log-tag info">[信息]</span>
-                            <span class="log-msg">开始登录校园网...</span>
-                        </div>
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:18]</span>
-                            <span class="log-tag success">[成功]</span>
-                            <span class="log-msg">登录成功！</span>
-                        </div>
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:18]</span>
-                            <span class="log-tag info">[信息]</span>
-                            <span class="log-msg">已连接到互联网</span>
-                        </div>
-                        <div class="log-entry">
-                            <span class="log-time">[12:30:18]</span>
-                            <span class="log-tag info">[信息]</span>
-                            <span class="log-msg">登录过程完成</span>
-                        </div>
+                    </div>
                     </div>
                 </div>
             </div>

@@ -10,7 +10,6 @@ const el = {
     studentId: document.getElementById('studentId'),
     password: document.getElementById('password'),
     togglePwd: document.getElementById('togglePassword'),
-    showPwdCb: document.getElementById('showPasswordCheckbox'),
     loginBtn: document.getElementById('loginBtn'),
     clearLogBtn: document.querySelector('.clear-log-btn'),
     autoStart: document.getElementById('autoStart'),
@@ -24,12 +23,6 @@ if (el.togglePwd && el.password) {
     el.togglePwd.addEventListener('click', () => {
         const t = el.password.getAttribute('type') === 'password' ? 'text' : 'password';
         el.password.setAttribute('type', t);
-        if (el.showPwdCb) el.showPwdCb.checked = t === 'text';
-    });
-}
-if (el.showPwdCb && el.password) {
-    el.showPwdCb.addEventListener('change', (e) => {
-        el.password.setAttribute('type', e.target.checked ? 'text' : 'password');
     });
 }
 
@@ -75,8 +68,8 @@ document.querySelectorAll('.action-item').forEach(item => {
             if (!u || !p) { log('警告', '请先填写学号和密码再保存'); return; }
             try { await getApi()?.save_config(u, p); log('信息', '配置已保存'); }
             catch (e) { log('警告', `保存失败：${e}`); }
-        } else if (t.includes('日志查看')) {
-            getApi()?.open_log();
+        } else if (t.includes('网费充值')) {
+            getApi()?.navigate('recharge');
         }
     });
 });

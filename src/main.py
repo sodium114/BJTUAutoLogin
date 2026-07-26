@@ -162,7 +162,7 @@ class Api:
             si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             r = subprocess.run(
                 ['schtasks', '/query', '/tn', 'BJTUAutoLogin'],
-                capture_output=True, text=True, errors='replace',
+                capture_output=True, text=True, encoding='gbk', errors='replace',
                 startupinfo=si)
             return r.returncode == 0
         except:
@@ -176,7 +176,7 @@ class Api:
             si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             if enabled:
                 subprocess.run(['schtasks', '/delete', '/tn', task, '/f'],
-                               capture_output=True, startupinfo=si)
+                               capture_output=True, encoding='gbk', errors='replace', startupinfo=si)
                 if getattr(sys, 'frozen', False):
                     exe = sys.executable
                     cmd = ['schtasks', '/create', '/tn', task,
@@ -188,13 +188,13 @@ class Api:
                            '/tr', f'"{pythonw}" "{script}"',
                            '/sc', 'onlogon', '/f']
                 r = subprocess.run(cmd, capture_output=True, text=True,
-                                   errors='replace', startupinfo=si)
+                                   encoding='gbk', errors='replace', startupinfo=si)
                 if r.returncode != 0:
                     raise RuntimeError(r.stderr.strip())
                 logger.log("开机自启已开启")
             else:
                 subprocess.run(['schtasks', '/delete', '/tn', task, '/f'],
-                               capture_output=True, startupinfo=si)
+                               capture_output=True, encoding='gbk', errors='replace', startupinfo=si)
                 logger.log("开机自启已关闭")
             return True
         except Exception as e:
@@ -208,6 +208,20 @@ class Api:
     def open_url(self, url):
         """在默认浏览器打开链接"""
         webbrowser.open(url)
+
+    def navigate(self, page):
+        """页面内导航"""
+        if not self._app._window:
+            return
+        if page == 'main':
+            new_path = get_resource_path(os.path.join("web", "index.html"))
+        elif page == 'recharge':
+            new_path = get_resource_path(os.path.join("web", "recharge.html"))
+        else:
+            return
+        if not new_path.startswith("file://"):
+            new_path = "file:///" + new_path.replace("\\", "/")
+        self._app._window.load_url(new_path)
 
     def open_log(self):
         """打开日志文件"""
@@ -300,8 +314,8 @@ class AutoLoginApp:
             url=html_path,
             js_api=api,
             width=960,
-            height=680,
-            min_size=(800, 720),
+            height=730,
+            min_size=(780, 600),
             frameless=True,
             easy_drag=True,
             background_color="#f5f7fa",

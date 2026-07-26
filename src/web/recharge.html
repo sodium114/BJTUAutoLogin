@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网费充值 — BJTU 校园网</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+    <div class="app-window">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-circle">
+                    <svg viewBox="0 0 60 60" width="50" height="50">
+                        <circle cx="30" cy="30" r="28" fill="none" stroke="#1a5fb4" stroke-width="2"/>
+                        <text x="30" y="24" text-anchor="middle" font-size="7" fill="#1a5fb4" font-weight="bold">北京交通大学</text>
+                        <text x="30" y="38" text-anchor="middle" font-size="5" fill="#1a5fb4">BEIJING TRAFFIC</text>
+                        <text x="30" y="45" text-anchor="middle" font-size="5" fill="#1a5fb4">UNIVERSITY</text>
+                    </svg>
+                </div>
+                <div class="header-title">
+                    <h1>网费充值</h1>
+                    <p>校园网账户在线缴费</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="university-text">
+                    <span class="uni-cn">北京交通大学</span>
+                    <span class="uni-en">BEIJING TRAFFIC UNIVERSITY</span>
+                </div>
+                <div class="window-controls">
+                    <span class="control minimize">—</span>
+                    <span class="control close">✕</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="recharge-main">
+            <div class="recharge-container card">
+                <!-- 姓名 -->
+                <div class="form-group">
+                    <label>姓名</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                        </span>
+                        <input type="text" placeholder="请输入姓名" id="rechargeName">
+                    </div>
+                </div>
+
+                <!-- 学号 -->
+                <div class="form-group">
+                    <label>学号</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="18" rx="2" ry="2"/>
+                                <line x1="6" y1="8" x2="18" y2="8"/>
+                                <line x1="6" y1="12" x2="18" y2="12"/>
+                                <line x1="6" y1="16" x2="12" y2="16"/>
+                            </svg>
+                        </span>
+                        <input type="text" placeholder="请输入学号" id="rechargeStudentId">
+                    </div>
+                </div>
+
+                <!-- 充值金额 -->
+                <div class="form-group">
+                    <label>充值金额</label>
+                    <div class="amount-options">
+                        <button class="amount-btn" data-amount="5">¥5</button>
+                        <button class="amount-btn" data-amount="10">¥10</button>
+                        <button class="amount-btn" data-amount="20">¥20</button>
+                        <button class="amount-btn" data-amount="60">¥60</button>
+                    </div>
+                    <div class="input-wrapper custom-amount" style="margin-top: 8px;">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"/>
+                                <line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                        </span>
+                        <input type="number" placeholder="自定义金额" id="rechargeAmount" min="0" step="0.01">
+                        <span style="color:#999;font-size:14px;padding-right:4px;">元</span>
+                    </div>
+                </div>
+
+                <!-- 复通选项 -->
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="reconnect" style="width:16px;height:16px;margin-right:8px;cursor:pointer;">
+                        <span>复通（账号被冻结时自动复通）</span>
+                    </label>
+                </div>
+
+                <!-- 消息提示 -->
+                <div class="recharge-msg" id="rechargeMsg"></div>
+
+                <!-- 按钮 -->
+                <div class="recharge-buttons">
+                    <button class="recharge-btn cancel" id="cancelRecharge">取消</button>
+                    <button class="recharge-btn confirm" id="confirmRecharge">立即充值</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-left">
+                <span>版本：v1.0.0</span>
+            </div>
+            <div class="footer-center">
+            </div>
+            <div class="footer-right">
+                <span class="footer-wx">WX:Simple8246</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="./recharge.js"></script>
+</body>
+
+</html>
