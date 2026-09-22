@@ -1,268 +1,72 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BJTU 校园网自动登录</title>
-    <link rel="stylesheet" href="./style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>BJTU 校园网助手</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
-
 <body>
-    <div class="app-window">
-        <!-- Header -->
-        <header class="app-header">
-            <div class="header-left">
-                <div class="logo-circle">
-                    <svg viewBox="0 0 60 60" width="50" height="50">
-                        <circle cx="30" cy="30" r="28" fill="none" stroke="#1a5fb4" stroke-width="2"/>
-                        <text x="30" y="24" text-anchor="middle" font-size="7" fill="#1a5fb4" font-weight="bold">北京交通大学</text>
-                        <text x="30" y="38" text-anchor="middle" font-size="5" fill="#1a5fb4">BEIJING TRAFFIC</text>
-                        <text x="30" y="45" text-anchor="middle" font-size="5" fill="#1a5fb4">UNIVERSITY</text>
-                    </svg>
-                </div>
-                <div class="header-title">
-                    <h1>BJTU 校园网自动登录</h1>
-                    <p>一键连接校园网，畅享高速网络</p>
-                </div>
-            </div>
-            <div class="header-right">
-                <div class="university-text">
-                    <span class="uni-cn">北京交通大学</span>
-                    <span class="uni-en">BEIJING TRAFFIC UNIVERSITY</span>
-                </div>
-                <div class="window-controls">
-                    <span class="control minimize">—</span>
-                    <span class="control close">✕</span>
-                </div>
-            </div>
-        </header>
-
-        <!-- Main Content -->
-        <main class="app-main">
-            <!-- Left Panel -->
-            <div class="left-panel">
-                <!-- Login Section -->
-                <div class="login-section card">
-                    <div class="section-title">
-                        <span class="icon-circle blue">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                                <circle cx="12" cy="7" r="4"/>
-                            </svg>
-                        </span>
-                        <span>登录信息</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label>学号</label>
-                        <div class="input-wrapper">
-                            <span class="input-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
-                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                                    <circle cx="12" cy="7" r="4"/>
-                                </svg>
-                            </span>
-                            <input type="text" placeholder="请输入学号" id="studentId">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>密码</label>
-                        <div class="input-wrapper">
-                            <span class="input-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
-                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                                </svg>
-                            </span>
-                            <input type="password" placeholder="请输入密码" id="password" autocomplete="off">
-                            <span class="input-icon-right" id="togglePassword">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                    <circle cx="12" cy="12" r="3"/>
-                                </svg>
-                            </span>
-                        </div>
-                    </div>
-
-
-
-                    <button class="login-btn" id="loginBtn">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                            <line x1="22" y1="2" x2="11" y2="13"/>
-                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                        </svg>
-                        <span>立即登录</span>
-                    </button>
-
-                    <div class="action-links">
-                        <div class="action-item">
-                            <span class="action-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
-                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                                    <polyline points="17 21 17 13 7 13 7 21"/>
-                                    <polyline points="7 3 7 8 15 8"/>
-                                </svg>
-                            </span>
-                            <div>
-                                <span class="action-title">保存配置</span>
-                                <span class="action-desc">保存学号和密码，下次自动填充</span>
-                            </div>
-                        </div>
-                        <hr class="action-divider">
-                        <div class="action-item">
-                            <span class="action-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
-                                    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
-                                    <line x1="1" y1="10" x2="23" y2="10"/>
-                                </svg>
-                            </span>
-                            <div>
-                                <span class="action-title">网费充值</span>
-                                <span class="action-desc">跳转到校园网缴费页面</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- System Settings -->
-                <div class="settings-section card">
-                    <div class="section-title">
-                        <span class="icon-circle blue">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                                <circle cx="12" cy="12" r="3"/>
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                            </svg>
-                        </span>
-                        <span>系统设置</span>
-                    </div>
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span class="setting-label">开机自启</span>
-                            <span class="setting-desc">开机后自动运行并登录校园网</span>
-                        </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" checked id="autoStart">
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Panel -->
-            <div class="right-panel">
-                <!-- Network Status -->
-                <div class="network-section card">
-                    <div class="section-title">
-                        <span class="icon-circle blue">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                                <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-                                <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
-                                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-                                <line x1="12" y1="20" x2="12.01" y2="20"/>
-                            </svg>
-                        </span>
-                        <span>网络状态</span>
-                    </div>
-
-                    <div class="status-item">
-                        <div class="status-left">
-                            <div class="status-icon wifi">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
-                                    <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-                                    <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
-                                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-                                    <line x1="12" y1="20" x2="12.01" y2="20"/>
-                                </svg>
-                            </div>
-                            <div class="status-text">
-                                <span class="status-label">WiFi 状态</span>
-                                <span class="status-value">检测中...</span>
-                            </div>
-                        </div>
-                        <div class="status-right">
-                            <div class="signal-bars">
-                                <span class="bar bar1"></span>
-                                <span class="bar bar2"></span>
-                                <span class="bar bar3"></span>
-                                <span class="bar bar4"></span>
-                                <span class="bar bar5"></span>
-                            </div>
-                            <span class="status-badge">—</span>
-                        </div>
-                    </div>
-
-                    <div class="status-item">
-                        <div class="status-left">
-                            <div class="status-icon network">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
-                                    <circle cx="12" cy="12" r="10"/>
-                                    <line x1="2" y1="12" x2="22" y2="12"/>
-                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                                </svg>
-                            </div>
-                            <div class="status-text">
-                                <span class="status-label">网络状态</span>
-                                <span class="status-value">检测中...</span>
-                            </div>
-                        </div>
-                        <div class="status-right">
-                            <div class="globe-icon">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
-                                    <circle cx="12" cy="12" r="10"/>
-                                    <line x1="2" y1="12" x2="22" y2="12"/>
-                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                                </svg>
-                            </div>
-                            <span class="status-badge">—</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Log Section -->
-                <div class="log-section card">
-                    <div class="log-header">
-                        <div class="section-title">
-                            <span class="icon-circle light-blue">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                    <polyline points="14 2 14 8 20 8"/>
-                                    <line x1="16" y1="13" x2="8" y2="13"/>
-                                    <line x1="16" y1="17" x2="8" y2="17"/>
-                                </svg>
-                            </span>
-                            <span>日志查看</span>
-                        </div>
-                        <button class="clear-log-btn">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2">
-                                <polyline points="3 6 5 6 21 6"/>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                            </svg>
-                            <span>清空日志</span>
-                        </button>
-                    </div>
-                    <div class="log-content" id="logContent">
-                    </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <!-- Footer -->
-        <footer class="app-footer">
-            <div class="footer-left">
-                <span>版本：v1.0.0</span>
-            </div>
-            <div class="footer-center">
-            </div>
-            <div class="footer-right">
-                <span class="footer-wx">WX:Simple8246</span>
-            </div>
-        </footer>
-    </div>
-
-    <script src="./script.js"></script>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="./index.html" aria-label="BJTU 校园网助手首页"><span class="brand-icon"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a16 16 0 0 1 20 0M5 12.3a11 11 0 0 1 14 0M8.5 15.8a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="20" r=".8" fill="currentColor" stroke="none"/></svg></span><span>BJTU<span class="brand-sub">校园网助手</span></span></a>
+    <div class="nav-caption">工作空间</div>
+    <nav aria-label="主导航">
+      <a class="nav-item active" href="./index.html" aria-current="page"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>网络概览</span><span class="nav-dot"></span></a>
+      <a class="nav-item" href="./account.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>账户信息</span></a>
+      <a class="nav-item" href="./recharge.html"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>网费充值</span></a>
+      <button class="nav-item" id="misLink"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg><span>交大 MIS</span></button>
+    </nav>
+    <div class="sidebar-bottom"><div class="school-mark">知行</div><strong>北京交通大学</strong><span>BEIJING JIAOTONG UNIVERSITY</span><div class="sidebar-rule"></div><span class="author">Made by Simple8246</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="titlebar">
+      <div class="titlebar-drag pywebview-drag-region"><span class="breadcrumb">工作空间 <span>/</span> <b>网络概览</b></span></div>
+      <div class="window-controls"><button id="minimizeBtn" aria-label="最小化" title="最小化">−</button><button id="closeBtn" aria-label="退出程序" title="退出后停止自动重连">×</button></div>
+    </header>
+    <main class="main-content overview-content">
+      <div class="page-heading"><div><div class="eyebrow">CAMPUS CONNECTION</div><h1>连接交大，随时在线<span class="heading-dot">.</span></h1><p>让连接更简单，专注每一刻。</p></div><span class="version-chip">DESKTOP <span>v1.1</span></span></div>
+      <section class="connection-banner" id="connectionBanner" data-state="waiting" aria-label="连接概况">
+        <div class="banner-orbit" aria-hidden="true"><div class="orbit-inner"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a16 16 0 0 1 20 0M5 12.3a11 11 0 0 1 14 0M8.5 15.8a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="20" r=".8" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="banner-copy"><div class="banner-kicker"><span class="live-dot"></span><span id="connectionLabel">连接状态</span></div><h2 id="connectionTitle">正在准备连接</h2><p id="connectionHint">正在读取网络状态，请稍候。</p></div>
+        <button class="banner-button" id="refreshBtn"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 6a8 8 0 0 1 13 2M18 18A8 8 0 0 1 5 16"/></svg><span>重新检测</span></button>
+      </section>
+      <div class="dashboard">
+        <section class="panel account-panel">
+          <div class="panel-heading"><h2><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>校园网账号</h2><span class="muted-tag">ACCOUNT</span></div>
+          <p class="panel-intro">使用你的学号与校园网密码登录</p>
+          <form id="loginForm">
+            <label class="field-label" for="studentId">学号 / 账号</label>
+            <div class="input-wrap"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><input id="studentId" name="username" type="text" placeholder="请输入校园网账号" autocomplete="username" maxlength="128" required></div>
+            <label class="field-label" for="password">校园网密码</label>
+            <div class="input-wrap"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required><button type="button" id="togglePassword" aria-label="显示密码" aria-pressed="false"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+            <div class="form-actions"><button class="primary-button" id="loginBtn" type="submit"><span>立即登录</span><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button><button class="secondary-button" id="saveBtn" type="button">保存账号</button></div>
+          </form>
+          <div class="privacy-note"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>保存后，密码由 Windows 本机加密保护</span></div>
+          <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+        </section>
+        <div class="right-stack">
+          <section class="panel network-panel">
+            <div class="panel-heading"><h2><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>网络状态</h2><span class="small-note" id="checkedAt">等待检测</span></div>
+            <div class="network-row"><span class="metric-icon"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a16 16 0 0 1 20 0M5 12.3a11 11 0 0 1 14 0M8.5 15.8a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="20" r=".8" fill="currentColor" stroke="none"/></svg></span><div class="metric-copy"><span>无线网络</span><strong id="wifiName">等待检测</strong></div><span class="status-pill" id="wifiBadge">待检测</span></div>
+            <div class="network-row"><span class="metric-icon"><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><div class="metric-copy"><span>互联网</span><strong id="netName">等待检测</strong></div><span class="status-pill" id="netBadge">待检测</span></div>
+          </section>
+          <section class="panel settings-panel">
+            <div class="panel-heading"><h2><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="15" cy="17" r="3" fill="currentColor"/></svg>连接偏好</h2></div>
+            <div class="setting-row"><div><label for="autoReconnect">断线自动重连</label><p id="intervalHint">定时检测，断网后自动认证</p></div><label class="switch"><input id="autoReconnect" type="checkbox" disabled><span></span></label></div>
+            <div class="setting-row"><div><label for="autoStart">开机启动</label><p>登录 Windows 后自动运行</p></div><label class="switch"><input id="autoStart" type="checkbox" disabled><span></span></label></div>
+          </section>
+        </div>
+      </div>
+      <section class="panel log-panel">
+        <div class="panel-heading"><h2><svg class="icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2Zm0 0v18m4-13h4m-4 4h4m-4 4h4"/></svg>运行记录 <span id="logCount" class="log-count">0</span></h2><div class="log-actions"><span class="small-note">最近 60 条</span><button id="clearLogs" class="text-button">清空</button></div></div>
+        <div class="log-content" id="logContent" role="log" aria-label="运行记录"><div class="empty-log">还没有运行记录，连接动态会显示在这里</div></div>
+      </section>
+      <footer><span><span class="footer-dot"></span><span id="footerState">等待桌面服务连接</span></span><span>校园网络 · 轻松连接</span></footer>
+    </main>
+  </div>
+</div>
+<script src="./script.js"></script>
 </body>
-
 </html>

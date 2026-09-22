@@ -1,229 +1,218 @@
-// ========== PyWebView Python API 辅助 ==========
+'use strict';
 
-/** 动态获取 API（解决时序问题） */
-function getApi() {
-    return window.pywebview?.api;
+const $ = id => document.getElementById(id);
+const api = () => typeof window.pywebview?.api?.load_config === 'function' ? window.pywebview.api : null;
+let initialized = false;
+let disposed = false;
+let pollingTimer;
+let logsFingerprint = '';
+let latestStatus = null;
+let loginPending = false;
+
+function feedback(message, type = 'info') {
+    $('feedback').textContent = message;
+    $('feedback').dataset.type = type;
 }
 
-// DOM 元素
-const el = {
-    studentId: document.getElementById('studentId'),
-    password: document.getElementById('password'),
-    togglePwd: document.getElementById('togglePassword'),
-    loginBtn: document.getElementById('loginBtn'),
-    clearLogBtn: document.querySelector('.clear-log-btn'),
-    autoStart: document.getElementById('autoStart'),
-    logContent: document.getElementById('logContent'),
-    minimizeBtn: document.querySelector('.control.minimize'),
-    closeBtn: document.querySelector('.control.close'),
-};
-
-// ========== 密码显示切换 ==========
-if (el.togglePwd && el.password) {
-    el.togglePwd.addEventListener('click', () => {
-        const t = el.password.getAttribute('type') === 'password' ? 'text' : 'password';
-        el.password.setAttribute('type', t);
-    });
+async function busy(button, action, pendingLabel) {
+    const label = button.querySelector('span');
+    const oldText = label ? label.textContent : button.textContent;
+    button.disabled = true;
+    if (pendingLabel) (label || button).textContent = pendingLabel;
+    try { return await action(); }
+    catch { feedback('操作未完成，请稍后重试。', 'error'); }
+    finally {
+        button.disabled = false;
+        if (pendingLabel) (label || button).textContent = oldText;
+    }
 }
 
-// ========== 窗口控制按钮 ==========
-if (el.minimizeBtn) el.minimizeBtn.addEventListener('click', () => getApi()?.minimize());
-if (el.closeBtn)    el.closeBtn.addEventListener('click', () => getApi()?.close());
-
-// ========== 登录按钮 ==========
-if (el.loginBtn) {
-    el.loginBtn.addEventListener('click', async () => {
-        const u = el.studentId?.value.trim() || '';
-        const p = el.password?.value || '';
-        if (!u) { log('警告', '请输入学号'); return; }
-        if (!p) { log('警告', '请输入密码'); return; }
-
-        log('信息', '正在登录...');
-        const api = getApi();
-        if (!api) { log('警告', 'API 未就绪'); return; }
-        try {
-            const r = await api.login(u, p);
-            log(r.success ? '成功' : '警告',
-                r.success ? '登录成功！' : `登录失败：${r.message}`);
-        } catch (e) { log('警告', `登录异常：${e}`); }
-    });
+function requireApi() {
+    if (api()) return true;
+    feedback('当前为界面预览。请通过桌面程序使用登录和设置功能。');
+    return false;
 }
 
-// ========== 清空日志 ==========
-if (el.clearLogBtn) {
-    el.clearLogBtn.addEventListener('click', async () => {
-        if (el.logContent) el.logContent.innerHTML = '';
-        getApi()?.clear_logs();
-        log('信息', '日志已清空');
-    });
-}
-
-// ========== 保存配置 & 日志查看 ==========
-document.querySelectorAll('.action-item').forEach(item => {
-    item.addEventListener('click', async () => {
-        const t = item.querySelector('.action-title')?.textContent || '';
-        if (t.includes('保存配置')) {
-            const u = el.studentId?.value.trim() || '';
-            const p = el.password?.value || '';
-            if (!u || !p) { log('警告', '请先填写学号和密码再保存'); return; }
-            try { await getApi()?.save_config(u, p); log('信息', '配置已保存'); }
-            catch (e) { log('警告', `保存失败：${e}`); }
-        } else if (t.includes('网费充值')) {
-            getApi()?.navigate('recharge');
-        }
+$('togglePassword').addEventListener('click', () => {
+    const show = $('password').type === 'password';
+    $('password').type = show ? 'text' : 'password';
+    $('togglePassword').setAttribute('aria-pressed', String(show));
+    $('togglePassword').setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+});
+$('minimizeBtn').addEventListener('click', () => api()?.minimize());
+$('closeBtn').addEventListener('click', () => api()?.close());
+$('misLink').addEventListener('click', async () => {
+    if (!requireApi()) return;
+    try {
+        if (!await api().open_url('https://mis.bjtu.edu.cn/')) feedback('浏览器未能打开，请稍后重试。', 'error');
+    } catch { feedback('浏览器未能打开。', 'error'); }
+});
+$('loginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!requireApi() || loginPending) return;
+    const username = $('studentId').value.trim();
+    const password = $('password').value;
+    if (!username || !password) { feedback('请填写学号和校园网密码。', 'error'); return; }
+    loginPending = true;
+    $('saveBtn').disabled = true;
+    await busy($('loginBtn'), async () => {
+        feedback('正在连接校园网，请稍候…');
+        const result = await api().login(username, password);
+        feedback(result.message, result.success && result.online ? 'success' : result.success ? 'info' : 'error');
+        await pollOnce();
+    }, '正在登录…');
+    loginPending = false;
+    $('saveBtn').disabled = false;
+});
+$('saveBtn').addEventListener('click', async () => {
+    if (!requireApi()) return;
+    const username = $('studentId').value.trim();
+    const password = $('password').value;
+    if (!username || !password) { feedback('请填写学号和密码后再保存。', 'error'); return; }
+    await busy($('saveBtn'), async () => {
+        const saved = await api().save_config(username, password);
+        feedback(saved ? '账号已保存，下次启动将自动填充。' : '保存失败，请检查配置文件写入权限。', saved ? 'success' : 'error');
+    }, '保存中…');
+});
+$('refreshBtn').addEventListener('click', async () => {
+    if (!requireApi()) return;
+    await busy($('refreshBtn'), async () => updateStatus(await api().refresh_status()), '检测中…');
+});
+$('clearLogs').addEventListener('click', async () => {
+    if (!requireApi()) return;
+    await busy($('clearLogs'), async () => {
+        if (await api().clear_logs()) {
+            logsFingerprint = '';
+            await pollOnce();
+        } else feedback('日志清空失败，请稍后重试。', 'error');
     });
 });
 
-// ========== 开机自启 ==========
-if (el.autoStart) {
-    el.autoStart.addEventListener('change', async () => {
-        const on = el.autoStart.checked;
-        try { await getApi()?.set_autostart(on); }
-        catch (e) { log('警告', `开机自启设置失败：${e}`); el.autoStart.checked = !on; }
-    });
-}
-
-// ========== 日志工具 ==========
-function log(type, msg) {
-    if (!el.logContent) return;
-    const d = new Date();
-    const date = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    const t = `[${date} ${time}]`;
-    const cls = type === '成功' ? 'success' : type === '警告' ? 'warning' : 'info';
-    const e = document.createElement('div');
-    e.className = 'log-entry';
-    e.innerHTML = `<span class="log-time">${t}</span><span class="log-tag ${cls}">[${type}]</span><span class="log-msg">${msg}</span>`;
-    el.logContent.appendChild(e);
-    el.logContent.scrollTop = el.logContent.scrollHeight;
-}
-function pad(n) { return String(n).padStart(2, '0'); }
-
-function parseLog(line) {
-    if (!el.logContent) return;
-    const m = line.match(/^\[([^\]]+)\]\s*(.*)/);
-    if (!m) return;
-    const msg = m[2];
-    let t = 'info', l = '信息';
-    if (/成功|登录成功/i.test(msg)) { t = 'success'; l = '成功'; }
-    else if (/失败|错误|异常|警告|未连接/i.test(msg)) { t = 'warning'; l = '警告'; }
-    const cls = t === 'success' ? 'success' : t === 'warning' ? 'warning' : 'info';
-    const e = document.createElement('div');
-    e.className = 'log-entry';
-    e.innerHTML = `<span class="log-time">[${m[1]}]</span><span class="log-tag ${cls}">[${l}]</span><span class="log-msg">${msg}</span>`;
-    el.logContent.appendChild(e);
-}
-
-// ========== 状态刷新 ==========
-async function refreshStatus() {
-    const api = getApi(); if (!api) return;
-    try {
-        const s = await api.get_status();
-        updateStatusUI(s);
-    } catch (e) {}
-}
-
-async function forceRefreshStatus() {
-    const api = getApi(); if (!api) return;
-    try {
-        const s = await api.refresh_status();
-        updateStatusUI(s);
-    } catch (e) { refreshStatus(); }
-}
-
-function updateStatusUI(s) {
-    const items = document.querySelectorAll('.status-item');
-    if (items.length < 2) return;
-
-    // WiFi
-    const wifiIcon = items[0].querySelector('.status-icon.wifi svg');
-    const wv = items[0].querySelector('.status-value');
-    const wb = items[0].querySelector('.status-badge');
-    const wbr = items[0].querySelector('.signal-bars');
-
-    if (s.wifi_connected) {
-        if (wifiIcon) wifiIcon.setAttribute('stroke', '#1a73e8');
-        if (wv) { wv.textContent = s.wifi_ssid ? `已连接：${s.wifi_ssid}` : '已连接'; wv.className = 'status-value connected'; }
-        if (wb) { wb.textContent = '已连接'; wb.className = 'status-badge connected'; }
-        if (wbr) wbr.className = 'signal-bars';
-    } else {
-        if (wifiIcon) wifiIcon.setAttribute('stroke', '#e74c3c');
-        if (wv) { wv.textContent = '未连接到 WiFi'; wv.className = 'status-value disconnected'; }
-        if (wb) { wb.textContent = '未连接'; wb.className = 'status-badge disconnected'; }
-        if (wbr) wbr.className = 'signal-bars off';
-    }
-
-    // 网络
-    const netIcon = items[1].querySelector('.status-icon.network svg');
-    const globeSvg = items[1].querySelector('.globe-icon svg');
-    const nv = items[1].querySelector('.status-value');
-    const nb = items[1].querySelector('.status-badge');
-
-    if (s.net_connected) {
-        if (netIcon) netIcon.setAttribute('stroke', '#1a73e8');
-        if (globeSvg) globeSvg.setAttribute('stroke', '#22c55e');
-        if (nv) { nv.textContent = '已连接到互联网'; nv.className = 'status-value connected'; }
-        if (nb) { nb.textContent = '正常'; nb.className = 'status-badge normal'; }
-    } else {
-        if (netIcon) netIcon.setAttribute('stroke', '#e74c3c');
-        if (globeSvg) globeSvg.setAttribute('stroke', '#e74c3c');
-        if (nv) { nv.textContent = '网络不可用'; nv.className = 'status-value disconnected'; }
-        if (nb) { nb.textContent = '异常'; nb.className = 'status-badge disconnected'; }
-    }
-}
-
-// ========== 日志刷新 ==========
-let lastLogCount = 0;
-async function refreshLogs(force = false) {
-    const api = getApi(); if (!api) return;
-    try {
-        const logs = await api.get_logs();
-        if (force || logs.length !== lastLogCount) {
-            if (el.logContent) {
-                el.logContent.innerHTML = '';
-                logs.forEach(l => parseLog(l));
-                el.logContent.scrollTop = el.logContent.scrollHeight;
+function wireToggle(id, method, successMessage) {
+    $(id).addEventListener('change', async () => {
+        const input = $(id);
+        const desired = input.checked;
+        input.disabled = true;
+        try {
+            if (!api() || !await api()[method](desired)) {
+                input.checked = !desired;
+                feedback('设置未能保存，已恢复原状态。', 'error');
+            } else {
+                feedback(successMessage(desired), 'success');
+                if (id === 'autoReconnect' && latestStatus) {
+                    updateStatus({ ...latestStatus, auto_reconnect: desired });
+                }
             }
-            lastLogCount = logs.length;
-        }
-    } catch (e) {}
-}
-
-// ========== 启动 ==========
-async function init() {
-    const api = getApi();
-    if (!api) { setTimeout(init, 200); return; }
-
-    try {
-        const c = await api.load_config();
-        if (el.studentId && c.username) el.studentId.value = c.username;
-        if (el.password && c.password) el.password.value = c.password;
-    } catch (e) {}
-
-    try {
-        const a = await api.check_autostart();
-        if (el.autoStart) el.autoStart.checked = a;
-    } catch (e) {}
-
-    await refreshLogs(true);
-    await refreshStatus();
-    setInterval(refreshStatus, 2000);
-    setInterval(() => refreshLogs(false), 3000);
-
-    // 状态图标点击重新检测
-    document.querySelectorAll('.status-icon').forEach(icon => {
-        icon.style.cursor = 'pointer';
-        icon.title = '点击重新检测';
-        icon.addEventListener('click', forceRefreshStatus);
+        } catch {
+            input.checked = !desired;
+            feedback('设置失败，已恢复原状态。', 'error');
+        } finally { input.disabled = false; }
     });
+}
+wireToggle('autoStart', 'set_autostart', on => on ? '已开启开机启动。' : '已关闭开机启动。');
+wireToggle('autoReconnect', 'set_auto_reconnect', on => on ? '已开启断线自动重连。' : '已暂停自动重连，仍会定时检测网络。');
 
-    // Logo 点击跳转 MIS 系统
-    const logo = document.querySelector('.logo-circle');
-    if (logo) {
-        logo.style.cursor = 'pointer';
-        logo.title = '北京交通大学 MIS 系统';
-        logo.addEventListener('click', () => getApi()?.open_url('https://mis.bjtu.edu.cn/'));
+function updateStatus(status) {
+    latestStatus = status;
+    const checked = Boolean(status.checked_at);
+    const online = status.net_connected && checked;
+    $('connectionBanner').dataset.state = !checked ? 'waiting' : online ? 'online' : 'offline';
+    $('connectionLabel').textContent = online ? 'INTERNET CONNECTED' : status.logging_in ? 'CONNECTING' : 'CONNECTION STATUS';
+    $('connectionTitle').textContent = status.logging_in ? '正在连接校园网' : online ? '网络已连接' : checked ? '等待网络连接' : '正在检测网络';
+    $('connectionHint').textContent = status.logging_in ? '正在向校园网认证，请稍候。'
+        : online ? (status.auto_reconnect ? '自动重连已就绪，安心开始学习与工作。' : '当前可以访问互联网，自动重连已暂停。')
+        : checked ? '请确认已连接校园网，并检查账号和密码。' : '首次检测可能需要几秒钟，请稍候。';
+    $('wifiName').textContent = !checked ? '正在检测' : status.wifi_connected ? status.wifi_ssid || '无线网络已连接' : '未检测到 Wi-Fi';
+    $('wifiName').title = $('wifiName').textContent;
+    $('netName').textContent = !checked ? '正在检测' : online ? '可以访问互联网' : '暂时无法访问外网';
+    for (const [id, connected] of [['wifiBadge', status.wifi_connected], ['netBadge', online]]) {
+        $(id).className = 'status-pill' + (checked ? connected ? ' online' : ' offline' : '');
+        $(id).textContent = !checked ? '待检测' : connected ? '已连接' : id === 'wifiBadge' ? '未检测到' : '待连接';
     }
+    $('checkedAt').textContent = status.checking ? '检测中…' : checked ? new Date(status.checked_at * 1000).toLocaleTimeString('zh-CN', { hour12: false }) + ' 更新' : '等待检测';
+    $('intervalHint').textContent = '每 ' + (status.check_interval || 60) + ' 秒检测，断网后自动认证';
+    $('footerState').textContent = status.auto_reconnect ? '自动重连已开启' : '自动重连已暂停';
+    if (!$('autoReconnect').disabled) $('autoReconnect').checked = Boolean(status.auto_reconnect);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+function renderLogs(lines) {
+    const fingerprint = JSON.stringify(lines);
+    if (fingerprint === logsFingerprint) return;
+    logsFingerprint = fingerprint;
+    const container = $('logContent');
+    const atBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 28;
+    const previousScroll = container.scrollTop;
+    const fragment = document.createDocumentFragment();
+    for (const line of lines) {
+        const match = line.match(/^\[([^\]]+)\]\s*(.*)$/);
+        const message = match ? match[2] : line;
+        const warning = /失败|错误|异常|无法|超时|未连接/.test(message);
+        const success = !warning && /成功|已保存|已连接|已开启/.test(message);
+        const row = document.createElement('div');
+        row.className = 'log-entry';
+        const timestamp = document.createElement('time');
+        timestamp.className = 'log-time';
+        timestamp.textContent = match ? match[1].split(' ').pop() : '—';
+        timestamp.title = match ? match[1] : '';
+        const tag = document.createElement('span');
+        tag.className = 'log-tag ' + (warning ? 'warning' : success ? 'success' : 'info');
+        tag.textContent = warning ? '提醒' : success ? '成功' : '信息';
+        const text = document.createElement('span');
+        text.className = 'log-message';
+        // Server responses and logs are text; never inject them as HTML.
+        text.textContent = message;
+        row.append(timestamp, tag, text);
+        fragment.appendChild(row);
+    }
+    container.replaceChildren(fragment);
+    if (!lines.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-log';
+        empty.textContent = '还没有运行记录，连接动态会显示在这里';
+        container.appendChild(empty);
+    }
+    $('logCount').textContent = String(lines.length);
+    container.scrollTop = atBottom ? container.scrollHeight : previousScroll;
+}
+
+async function pollOnce() {
+    const bridge = api();
+    if (!bridge || disposed) return;
+    const results = await Promise.allSettled([bridge.get_status(), bridge.get_logs()]);
+    if (results[0].status === 'fulfilled') updateStatus(results[0].value);
+    else $('footerState').textContent = '桌面服务暂时无响应';
+    if (results[1].status === 'fulfilled') renderLogs(results[1].value);
+}
+async function poll() {
+    await pollOnce();
+    if (!disposed) pollingTimer = setTimeout(poll, 2500);
+}
+
+async function init() {
+    if (initialized || !api()) return;
+    initialized = true;
+    const results = await Promise.allSettled([api().load_config(), api().check_autostart()]);
+    if (results[0].status === 'fulfilled') {
+        const config = results[0].value;
+        $('studentId').value = config.username || '';
+        $('password').value = config.password || '';
+        $('autoReconnect').checked = Boolean(config.auto_reconnect);
+        $('autoReconnect').disabled = false;
+    } else feedback('账号配置读取失败，请重新打开程序。', 'error');
+    if (results[1].status === 'fulfilled') {
+        $('autoStart').checked = results[1].value;
+        $('autoStart').disabled = false;
+    }
+    await poll();
+}
+
+window.addEventListener('pywebviewready', init);
+window.addEventListener('pagehide', () => { disposed = true; clearTimeout(pollingTimer); });
+init();
+setTimeout(() => {
+    if (!initialized) {
+        $('connectionTitle').textContent = '校园网，轻松连接';
+        $('connectionHint').textContent = '界面预览模式 · 启动桌面程序后即可检测与登录。';
+        $('footerState').textContent = '界面预览 · 未连接桌面服务';
+    }
+}, 1500);

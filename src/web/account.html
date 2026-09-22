@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>账户信息 · BJTU 校园网助手</title><link rel="stylesheet" href="./style.css">
+</head>
+<body><div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="./index.html" aria-label="BJTU 校园网助手首页"><span class="brand-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a16 16 0 0 1 20 0M5 12.3a11 11 0 0 1 14 0M8.5 15.8a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="20" r=".8" fill="currentColor" stroke="none"/></svg></span><span>BJTU<span class="brand-sub">校园网助手</span></span></a>
+    <div class="nav-caption">工作空间</div><nav aria-label="主导航">
+      <a class="nav-item" href="./index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>网络概览</span></a>
+      <a class="nav-item active" href="./account.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>账户信息</span><span class="nav-dot"></span></a>
+      <a class="nav-item" href="./recharge.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>网费充值</span></a>
+      <button class="nav-item" id="misLink"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg><span>交大 MIS</span></button>
+    </nav>
+    <div class="sidebar-bottom"><div class="school-mark">知行</div><strong>北京交通大学</strong><span>BEIJING JIAOTONG UNIVERSITY</span><div class="sidebar-rule"></div><span class="author">Made by Simple8246</span></div>
+  </aside>
+  <div class="workspace"><header class="titlebar"><div class="titlebar-drag pywebview-drag-region"><span class="breadcrumb">工作空间 <span>/</span> <b>账户信息</b></span></div><div class="window-controls"><button id="minimizeBtn" aria-label="最小化">−</button><button id="closeBtn" aria-label="退出程序">×</button></div></header>
+    <main class="main-content account-content">
+      <div class="page-heading"><div><div class="eyebrow">SELF SERVICE ACCOUNT</div><h1>账户信息，一目了然<span class="heading-dot">.</span></h1><p>从学校自助服务平台读取，只做查询，不执行充值或账户操作。</p></div><button id="refreshAccount" class="secondary-button">重新读取</button></div>
+      <div id="accountFeedback" class="account-feedback" role="status" aria-live="polite">正在读取自助服务平台…</div>
+      <section class="service-summary panel"><div class="panel-heading"><h2><span class="panel-symbol">◎</span>账户概况</h2><span id="fetchedAt" class="small-note">—</span></div><div class="service-metrics"><div><strong id="usedMinutes">—</strong><span>已用时长（分钟）</span></div><div><strong id="usedFlow">—</strong><span>已用流量（M）</span></div><div><strong id="balance">—</strong><span>账户余额（元）</span></div></div><div class="account-details" id="accountDetails"></div></section>
+      <div class="service-tabs" role="tablist"><button class="service-tab active" data-tab="online" role="tab">在线设备</button><button class="service-tab" data-tab="history" role="tab">上网记录</button><button class="service-tab" data-tab="monthly" role="tab">历史账单</button><button class="service-tab" data-tab="payments" role="tab">充值明细</button><button class="service-tab" data-tab="operations" role="tab">办理记录</button></div>
+      <section class="panel service-table-panel"><div class="panel-heading"><h2 id="tableTitle">在线设备</h2><span id="tableCount" class="small-note">—</span></div><div class="service-table-wrap" id="serviceTable"><div class="empty-log">等待数据</div></div></section>
+      <footer><span><span class="footer-dot"></span><span id="serviceState">只读查询</span></span><span>数据来自 service.bjtu.edu.cn</span></footer>
+    </main>
+  </div>
+</div><script src="./account.js"></script></body></html>

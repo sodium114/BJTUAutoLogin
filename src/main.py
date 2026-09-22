@@ -1,204 +1,127 @@
-"""
-BJTU 校园网自动登录 — PyWebView + HTML 版本
-"""
-import json
-import time
-import threading
-import signal
-import sys
-import os
-import webbrowser
+"""BJTU campus network assistant: PyWebView frontend and cancellable worker."""
 import ctypes
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import threading
+import time
+from urllib.parse import urlsplit
+import webbrowser
 
-# 高DPI适配
+import requests
+
+from config import load_config, save_config
+from logger import logger, get_app_path
+from network import is_online, get_wifi_ssid
+from portal import Portal
+from service import SelfService, ServiceError
+
 try:
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
-except:
+except (AttributeError, OSError):
     pass
 
 
-def _set_window_icon(window, icon_path):
-    """通过 Win32 API 设置窗口图标（开发模式和打包后均可用）"""
-    try:
-        import ctypes as ct
-        from ctypes import wintypes
-
-        hwnd = window._native_hwnd if hasattr(window, '_native_hwnd') else None
-        if not hwnd:
-            # 某些 pywebview 版本使用不同的属性名
-            for attr in ('_hwnd', 'hwnd', '_handle', '_native_handle'):
-                if hasattr(window, attr):
-                    hwnd = getattr(window, attr)
-                    break
-        if not hwnd:
-            return
-
-        # 加载图标
-        icon_handle = ct.windll.user32.LoadImageW(
-            0, icon_path, 1,  # IMAGE_ICON
-            0, 0, 0x00000010 | 0x00000040  # LR_LOADFROMFILE | LR_DEFAULTSIZE
-        )
-        if icon_handle:
-            # 设置窗口图标（大图标 + 小图标）
-            ct.windll.user32.SendMessageW(hwnd, 0x0080, 1, icon_handle)  # WM_SETICON ICON_BIG
-            ct.windll.user32.SendMessageW(hwnd, 0x0080, 0, icon_handle)  # WM_SETICON ICON_SMALL
-    except Exception:
-        pass  # 图标设置失败不影响主功能
-
-
 def get_resource_path(relative_path):
-    if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
-        base_path = sys._MEIPASS
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        base = Path(sys._MEIPASS)
+    elif relative_path.replace("\\", "/").startswith("resources/"):
+        base = Path(get_app_path())
     else:
-        base_path = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(base_path, relative_path)
+        base = Path(__file__).resolve().parent
+    return str(base / relative_path)
 
 
 def get_config_path():
-    app_path = get_app_path()
-    for p in [os.path.join(app_path, "config.json"),
-              os.path.join(app_path, "resources", "config.json")]:
-        if os.path.exists(p):
-            return p
-    return os.path.join(app_path, "config.json")
+    base = Path(get_app_path())
+    for path in (base / "config.json", base / "resources" / "config.json"):
+        if path.exists():
+            return str(path)
+    return str(base / "config.json")
 
-
-try:
-    from logger import logger, get_app_path
-    from network import is_online, is_wifi_connected, get_wifi_ssid
-    from portal import Portal
-except Exception as e:
-    print(f"导入模块错误: {e}")
-    import traceback
-    traceback.print_exc()
-    time.sleep(5)
-    sys.exit(1)
-
-
-# ========== PyWebView JS API ==========
 
 class Api:
-    """暴露给前端 JavaScript 的 Python API"""
-
+    """Only trusted local pages receive this bridge."""
     def __init__(self, app):
         self._app = app
 
     def login(self, username="", password=""):
-        if username and password:
-            self._app.cfg["username"] = username
-            self._app.cfg["password"] = password
-            self._app.portal = Portal(username, password)
-        logger.log("手动触发登录...")
-        success, message = self._app.portal.login()
-        tag = "成功" if success else "失败"
-        logger.log(f"登录{tag}：{message}")
-        return {"success": success, "message": message}
+        return self._app.login(username, password)
 
     def save_config(self, username, password):
-        self._app.cfg["username"] = username
-        self._app.cfg["password"] = password
-        self._app.portal = Portal(username, password)
-        try:
-            config_path = get_config_path()
-            with open(config_path, "w", encoding="utf-8") as f:
-                json.dump(self._app.cfg, f, indent=2, ensure_ascii=False)
-            logger.log("配置已保存")
-            return True
-        except Exception as e:
-            logger.log(f"保存配置失败: {e}")
+        if not isinstance(username, str) or not isinstance(password, str):
             return False
+        if not username.strip() or not password:
+            return False
+        return self._app.update_config(username=username.strip(), password=password)
+
+    def set_auto_reconnect(self, enabled):
+        if type(enabled) is not bool:
+            return False
+        return self._app.update_config(auto_reconnect=enabled)
 
     def load_config(self):
-        return {
-            "username": self._app.cfg.get("username", ""),
-            "password": self._app.cfg.get("password", ""),
-            "check_interval": self._app.cfg.get("check_interval", 60),
-            "retry_interval": self._app.cfg.get("retry_interval", 10),
-        }
+        with self._app._operation:
+            return {key: self._app.cfg[key] for key in (
+                "username", "password", "check_interval", "retry_interval",
+                "auto_reconnect")}
 
     def get_status(self):
-        return {
-            "wifi_connected": self._app.wifi_connected,
-            "wifi_ssid": self._app.wifi_ssid,
-            "net_connected": self._app.net_connected,
-        }
+        return self._app.get_status()
 
     def refresh_status(self):
-        """强制重新检测网络状态"""
-        logger.log("手动刷新网络状态...")
-        self._app.wifi_connected = is_wifi_connected()
-        self._app.wifi_ssid = get_wifi_ssid() if self._app.wifi_connected else ""
-        self._app.net_connected = is_online(self._app.test_url)
-        return {
-            "wifi_connected": self._app.wifi_connected,
-            "wifi_ssid": self._app.wifi_ssid,
-            "net_connected": self._app.net_connected,
-        }
+        with self._app._operation:
+            self._app.check_network()
+        return self.get_status()
 
     def get_logs(self):
-        log_path = os.path.join(get_app_path(), "login.log")
-        if not os.path.exists(log_path):
-            return []
-        try:
-            with open(log_path, "r", encoding="utf-8") as f:
-                lines = f.readlines()
-            return [l.strip() for l in lines[-30:]]
-        except:
-            return []
+        return logger.tail()
+
+    def get_account_data(self):
+        return self._app.get_account_data()
 
     def clear_logs(self):
-        log_path = os.path.join(get_app_path(), "login.log")
-        try:
-            open(log_path, "w", encoding="utf-8").close()
-            logger.log("日志已清空")
-            return True
-        except:
-            return False
+        return logger.clear()
+
+    def _task_command(self, args):
+        return subprocess.run(
+            ["schtasks", *args], capture_output=True, text=True,
+            encoding="gbk", errors="replace", timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
 
     def check_autostart(self):
-        import subprocess
         try:
-            si = subprocess.STARTUPINFO()
-            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            r = subprocess.run(
-                ['schtasks', '/query', '/tn', 'BJTUAutoLogin'],
-                capture_output=True, text=True, encoding='gbk', errors='replace',
-                startupinfo=si)
-            return r.returncode == 0
-        except:
+            return self._task_command(["/query", "/tn", "BJTUAutoLogin"]).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
             return False
 
     def set_autostart(self, enabled):
-        import subprocess
-        task = 'BJTUAutoLogin'
+        if type(enabled) is not bool:
+            return False
         try:
-            si = subprocess.STARTUPINFO()
-            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             if enabled:
-                subprocess.run(['schtasks', '/delete', '/tn', task, '/f'],
-                               capture_output=True, encoding='gbk', errors='replace', startupinfo=si)
-                if getattr(sys, 'frozen', False):
-                    exe = sys.executable
-                    cmd = ['schtasks', '/create', '/tn', task,
-                           '/tr', f'"{exe}"', '/sc', 'onlogon', '/f']
+                if getattr(sys, "frozen", False):
+                    command = f'"{sys.executable}"'
                 else:
-                    pythonw = sys.executable.replace("python.exe", "pythonw.exe")
-                    script = os.path.join(get_app_path(), "src", "main.py")
-                    cmd = ['schtasks', '/create', '/tn', task,
-                           '/tr', f'"{pythonw}" "{script}"',
-                           '/sc', 'onlogon', '/f']
-                r = subprocess.run(cmd, capture_output=True, text=True,
-                                   encoding='gbk', errors='replace', startupinfo=si)
-                if r.returncode != 0:
-                    raise RuntimeError(r.stderr.strip())
-                logger.log("开机自启已开启")
+                    pythonw = Path(sys.executable).with_name("pythonw.exe")
+                    executable = str(pythonw if pythonw.exists() else Path(sys.executable))
+                    command = f'"{executable}" "{Path(__file__).resolve()}"'
+                result = self._task_command([
+                    "/create", "/tn", "BJTUAutoLogin", "/tr", command,
+                    "/sc", "onlogon", "/f",
+                ])
             else:
-                subprocess.run(['schtasks', '/delete', '/tn', task, '/f'],
-                               capture_output=True, encoding='gbk', errors='replace', startupinfo=si)
-                logger.log("开机自启已关闭")
+                result = self._task_command(["/delete", "/tn", "BJTUAutoLogin", "/f"])
+            if result.returncode != 0:
+                logger.log("开机自启设置失败，请检查任务计划程序权限")
+                return False
+            logger.log("开机自启已开启" if enabled else "开机自启已关闭")
             return True
-        except Exception as e:
-            logger.log(f"开机自启设置失败: {e}")
+        except (OSError, subprocess.TimeoutExpired):
+            logger.log("开机自启设置失败：任务计划程序不可用或操作超时")
             return False
 
     def minimize(self):
@@ -206,136 +129,223 @@ class Api:
             self._app._window.minimize()
 
     def open_url(self, url):
-        """在默认浏览器打开链接"""
-        webbrowser.open(url)
+        try:
+            parsed = urlsplit(url)
+            if (parsed.scheme != "https" or parsed.hostname not in
+                    {"mis.bjtu.edu.cn", "www.bjtu.edu.cn", "service.bjtu.edu.cn"} or parsed.username
+                    or parsed.password or parsed.port not in (None, 443)):
+                return False
+            return webbrowser.open(url)
+        except (ValueError, TypeError):
+            return False
 
     def navigate(self, page):
-        """页面内导航"""
-        if not self._app._window:
-            return
-        if page == 'main':
-            new_path = get_resource_path(os.path.join("web", "index.html"))
-        elif page == 'recharge':
-            new_path = get_resource_path(os.path.join("web", "recharge.html"))
-        else:
-            return
-        if not new_path.startswith("file://"):
-            new_path = "file:///" + new_path.replace("\\", "/")
-        self._app._window.load_url(new_path)
+        filename = {"main": "index.html", "account": "account.html",
+                    "recharge": "recharge.html"}.get(page)
+        if not filename or not self._app._window:
+            return False
+        self._app._window.load_url(Path(get_resource_path("web/" + filename)).as_uri())
+        return True
 
     def open_log(self):
-        """打开日志文件"""
-        p = os.path.join(get_app_path(), "login.log")
-        if os.path.exists(p):
-            webbrowser.open(p)
-            return True
+        path = Path(logger.log_path)
+        if path.exists():
+            return webbrowser.open(path.as_uri())
         return False
 
-    def maximize(self):
-        if self._app._window:
-            self._app._window.toggle_fullscreen()
-
     def close(self):
-        self._app.running = False
+        self._app.stop()
         if self._app._window:
             self._app._window.destroy()
-        os._exit(0)
 
-
-# ========== 主应用 ==========
 
 class AutoLoginApp:
-    def __init__(self):
-        self.cfg = self._load_config()
+    def __init__(self, config_path=None):
+        self.config_path = config_path or get_config_path()
+        self.cfg, warning = load_config(self.config_path)
+        if warning:
+            logger.log(warning)
         self.portal = Portal(self.cfg["username"], self.cfg["password"])
-        self.check_interval = self.cfg.get("check_interval", 60)
-        self.retry_interval = self.cfg.get("retry_interval", 10)
-        self.test_url = self.cfg["test_url"]
-        self.running = True
-        self.wifi_connected = False
-        self.wifi_ssid = ""
-        self.net_connected = False
+        self._operation = threading.RLock()
+        self._state_lock = threading.Lock()
+        self._stop = threading.Event()
+        self._wake = threading.Event()
         self._window = None
+        self._thread = None
+        self._state = {
+            "wifi_connected": False, "wifi_ssid": "", "net_connected": False,
+            "checked_at": None, "checking": False, "logging_in": False,
+            "auto_reconnect": self.cfg["auto_reconnect"],
+            "check_interval": self.cfg["check_interval"],
+        }
 
-    def _load_config(self):
+    def _set_state(self, **values):
+        with self._state_lock:
+            self._state.update(values)
+
+    def get_status(self):
+        with self._state_lock:
+            return dict(self._state)
+
+    def _replace_portal(self):
+        self.portal.close()
+        self.portal = Portal(self.cfg["username"], self.cfg["password"])
+
+    def update_config(self, **values):
+        with self._operation:
+            updated = {**self.cfg, **values}
+            try:
+                save_config(self.config_path, updated)
+            except (OSError, ValueError, TypeError):
+                logger.log("配置保存失败，请检查文件写入权限；当前设置未更改")
+                return False
+            self.cfg = updated
+            if "username" in values or "password" in values:
+                self._replace_portal()
+            self._set_state(auto_reconnect=self.cfg["auto_reconnect"])
+            logger.log("配置已保存")
+            self._wake.set()
+            return True
+
+    def get_account_data(self):
+        """Read the portal's account information without exposing mutations."""
+        with self._operation:
+            username = self.cfg["username"]
+            password = self.cfg["password"]
+            if not username or not password:
+                return {"success": False, "message": "请先填写并保存校园网账号和密码"}
+            client = SelfService(username, password)
+            try:
+                return client.fetch()
+            except ServiceError as error:
+                message = str(error)
+            except requests.Timeout:
+                message = "连接自助服务平台超时，请确认校园网连接后重新读取"
+            except requests.exceptions.SSLError:
+                message = "自助服务平台 HTTPS 证书验证失败，请检查系统时间和网络环境"
+            except requests.HTTPError as error:
+                status = error.response.status_code if error.response is not None else "未知"
+                message = f"自助服务平台响应异常（HTTP {status}），请稍后重新读取"
+            except (requests.ConnectionError, OSError):
+                message = "无法连接自助服务平台，请确认已连接校园网，并检查 VPN 或代理是否影响校园网访问"
+            except requests.RequestException:
+                message = "自助服务平台请求失败，请稍后重新读取"
+            except (ValueError, TypeError, KeyError):
+                message = "自助服务平台返回的数据无法解析，请稍后重试"
+            except Exception:
+                message = "自助服务数据读取异常，请稍后重试"
+            finally:
+                client.close()
+            # Only controlled messages reach the UI/log; request exceptions may
+            # contain credentials, cookies, or request URLs.
+            for secret in (password, username):
+                message = message.replace(secret, "***")
+            logger.log(message)
+            return {"success": False, "message": message}
+
+    def check_network(self):
+        # Callers hold _operation so stale probes cannot overwrite a new login.
+        self._set_state(checking=True)
         try:
-            config_path = get_config_path()
-            with open(config_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except:
-            return {"username": "", "password": "",
-                    "check_interval": 60, "retry_interval": 10,
-                    "test_url": "https://www.baidu.com"}
+            ssid = get_wifi_ssid()
+            online = is_online(self.cfg["test_url"])
+            self._set_state(wifi_connected=bool(ssid), wifi_ssid=ssid,
+                            net_connected=online, checked_at=time.time())
+            return online
+        finally:
+            self._set_state(checking=False)
+
+    def _authenticate(self):
+        self._set_state(logging_in=True)
+        try:
+            success, message = self.portal.login()
+            logger.log(f"认证{'成功' if success else '失败'}：{message}")
+            online = self.check_network()
+            if success and not online:
+                message = "认证已通过，暂未检测到外网连接，请稍后刷新"
+                logger.log(message)
+            return {"success": success, "message": message, "online": online}
+        finally:
+            self._set_state(logging_in=False)
+
+    def login(self, username="", password=""):
+        if not isinstance(username, str) or not isinstance(password, str):
+            return {"success": False, "message": "账号或密码格式不正确"}
+        if not username.strip() or not password:
+            return {"success": False, "message": "请填写学号和校园网密码"}
+        if not self._operation.acquire(blocking=False):
+            return {"success": False, "message": "正在检测网络或认证，请稍后重试"}
+        try:
+            self.cfg.update(username=username.strip(), password=password)
+            self._replace_portal()
+            logger.log("正在手动认证…")
+            return self._authenticate()
+        finally:
+            self._operation.release()
+
+    def check_once(self):
+        with self._operation:
+            online = self.check_network()
+            if online or not self.cfg["auto_reconnect"] or self._stop.is_set():
+                return self.cfg["check_interval"]
+            if not self.cfg["username"] or not self.cfg["password"]:
+                logger.log("等待填写账号和密码")
+                return self.cfg["check_interval"]
+            # Ethernet and WiFi both support campus authentication.
+            logger.log("外网暂不可用，尝试自动认证…")
+            result = self._authenticate()
+            return (self.cfg["check_interval"] if result["online"]
+                    else self.cfg["retry_interval"])
 
     def run_check_loop(self):
-        time.sleep(5)
-        while self.running:
-            sleep_time = self.check_interval
+        while not self._stop.is_set():
+            # Clear before checking so a settings change during/after a probe
+            # still wakes the next wait rather than being lost.
+            self._wake.clear()
             try:
-                self.wifi_connected = is_wifi_connected()
-                self.wifi_ssid = get_wifi_ssid() if self.wifi_connected else ""
+                delay = self.check_once()
+            except Exception:
+                # Never log exception URLs containing authentication parameters.
+                logger.log("网络检测异常，将稍后重试")
+                delay = self.cfg["retry_interval"]
+            if self._stop.is_set():
+                break
+            self._wake.wait(delay)
 
-                if not self.wifi_connected:
-                    logger.log("WiFi未连接，等待连接...")
-                    time.sleep(self.retry_interval)
-                    continue
-
-                self.net_connected = is_online(self.test_url)
-                if self.net_connected:
-                    time.sleep(sleep_time)
-                    continue
-
-                logger.log("检测到断网，开始认证...")
-                success, message = self.portal.login()
-                tag = "成功" if success else "失败"
-                logger.log(f"登录{tag}：{message}")
-                sleep_time = self.check_interval if success else self.retry_interval
-            except Exception as e:
-                logger.log(f"程序异常：{e}")
-                sleep_time = self.retry_interval
-            time.sleep(sleep_time)
+    def stop(self):
+        self._stop.set()
+        self._wake.set()
 
     def start(self):
-        logger.log("BJTU校园网自动登录程序启动")
-
-        check_thread = threading.Thread(target=self.run_check_loop, daemon=True)
-        check_thread.start()
-
         import webview
-
-        html_path = get_resource_path(os.path.join("web", "index.html"))
-        # PyWebView 某些版本对本地文件路径处理不稳定，统一用 file:// 协议
-        if not html_path.startswith("file://"):
-            html_path = "file:///" + html_path.replace("\\", "/")
-        api = Api(self)
-
+        logger.log("BJTU 校园网助手已启动")
         self._window = webview.create_window(
-            title="BJTU 校园网自动登录",
-            url=html_path,
-            js_api=api,
-            width=960,
-            height=730,
-            min_size=(780, 600),
-            frameless=True,
-            easy_drag=True,
-            background_color="#f5f7fa",
+            title="BJTU 校园网助手",
+            url=Path(get_resource_path("web/index.html")).as_uri(), js_api=Api(self),
+            width=1080, height=820, min_size=(780, 650),
+            frameless=True, easy_drag=False, text_select=True,
+            background_color="#F5F7FB",
         )
-
-        # 设置窗口图标
-        icon_path = get_resource_path(os.path.join("resources", "icon.ico"))
-        if os.path.exists(icon_path):
-            _set_window_icon(self._window, icon_path)
-
-        webview.start(debug=False)
-
-
-def signal_handler(signum, frame):
-    logger.log("收到退出信号")
-    sys.exit(0)
+        self._window.events.closed += self.stop
+        self._thread = threading.Thread(target=self.run_check_loop, daemon=True)
+        self._thread.start()
+        try:
+            webview.start(debug=False, icon=get_resource_path("resources/icon.ico"))
+        finally:
+            self.stop()
+            self._thread.join(timeout=2)
+            if not self._thread.is_alive():
+                self.portal.close()
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGINT, signal_handler)
-    signal.signal(signal.SIGTERM, signal_handler)
     app = AutoLoginApp()
+
+    def handle_signal(signum, frame):
+        app.stop()
+        if app._window:
+            app._window.destroy()
+
+    signal.signal(signal.SIGINT, handle_signal)
+    signal.signal(signal.SIGTERM, handle_signal)
     app.start()

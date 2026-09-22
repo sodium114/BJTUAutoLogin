@@ -13,6 +13,9 @@ __pycache__/
 
 # 日志文件
 *.log
+*.log.*
+.config-*.tmp
+test-results/
 
 # 配置文件（包含敏感信息）
 config.json

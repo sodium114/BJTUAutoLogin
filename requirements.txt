@@ -1,2 +1,2 @@
 requests>=2.32.0
-pywebview>=5.0
+pywebview>=6.2,<7
