@@ -19,7 +19,7 @@
 
 适用环境：**Windows 10/11 x64**，已安装 **Microsoft Edge WebView2 Runtime**。使用打包好的 EXE 不需要安装 Python。
 
-1. 从本项目的 [Releases](https://github.com/sodium114/BJTUAutoLogin/releases) 下载已发布的 `BJTUAutoLogin.exe`；如果尚无发布文件，可按下文自行打包。
+1. 从 [最新发布页](https://github.com/sodium114/BJTUAutoLogin/releases/latest) 下载 [BJTUAutoLogin.exe](https://github.com/sodium114/BJTUAutoLogin/releases/latest/download/BJTUAutoLogin.exe)。
 2. 如果下载的是压缩包，先完整解压，再将 EXE 放到准备长期使用的位置。
 3. 连接北京交通大学校园 Wi-Fi 或校园有线网络，打开 EXE，填写自己的校园网账号和密码。
 4. 点击「保存账号」以便下次读取，点击「立即登录」进行认证；按需开启「断线自动重连」和「开机启动」。
@@ -144,6 +144,14 @@ DPAPI 测试需要可用的 Windows 用户加密环境，部分沙箱可能返�
 **上网记录条数少，或表格显示暂无数据**
 
 程序按「账户信息与记录范围」一节读取记录，不提供完整历史查询。空表可能是没有记录，也可能是对应接口暂时失败；可点击「重新读取」，或到学校平台核对。
+
+**为什么重新下载 EXE 后，账号和密码仍会自动填充？**
+
+同一台电脑上的同一个 Windows 用户共用一份本机配置。移动、删除或重新下载 EXE 都会保留注册表中已保存的设置。再次启动时，程序读取这份配置，并通过 Windows DPAPI 解密密码后自动填充。
+
+**别人下载后能看到我的账号密码吗？**
+
+发布的 EXE 不包含个人账号和密码。其他人首次运行时，如果当前 Windows 用户没有保存过配置，程序目录中也没有旧版配置文件，账号和密码栏就会留空。共用同一个 Windows 登录账户的人也能使用已保存的校园网账号。
 
 **换电脑后提示保存的密码无法解密**
 
