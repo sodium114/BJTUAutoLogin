@@ -13,7 +13,7 @@ import webbrowser
 import requests
 
 from config import load_config, save_config
-from logger import logger, get_app_path
+from logger import logger
 from network import is_online, get_wifi_ssid
 from portal import Portal
 from service import SelfService, ServiceError
@@ -24,22 +24,20 @@ except (AttributeError, OSError):
     pass
 
 
+def get_app_path():
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent
+    return Path(__file__).resolve().parents[1]
+
+
 def get_resource_path(relative_path):
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         base = Path(sys._MEIPASS)
     elif relative_path.replace("\\", "/").startswith("resources/"):
-        base = Path(get_app_path())
+        base = get_app_path()
     else:
         base = Path(__file__).resolve().parent
     return str(base / relative_path)
-
-
-def get_config_path():
-    base = Path(get_app_path())
-    for path in (base / "config.json", base / "resources" / "config.json"):
-        if path.exists():
-            return str(path)
-    return str(base / "config.json")
 
 
 class Api:
@@ -147,12 +145,6 @@ class Api:
         self._app._window.load_url(Path(get_resource_path("web/" + filename)).as_uri())
         return True
 
-    def open_log(self):
-        path = Path(logger.log_path)
-        if path.exists():
-            return webbrowser.open(path.as_uri())
-        return False
-
     def close(self):
         self._app.stop()
         if self._app._window:
@@ -161,8 +153,8 @@ class Api:
 
 class AutoLoginApp:
     def __init__(self, config_path=None):
-        self.config_path = config_path or get_config_path()
-        self.cfg, warning = load_config(self.config_path)
+        self.config_path = config_path
+        self.cfg, warning = load_config(self.config_path, legacy_dir=get_app_path())
         if warning:
             logger.log(warning)
         self.portal = Portal(self.cfg["username"], self.cfg["password"])
@@ -197,7 +189,7 @@ class AutoLoginApp:
             try:
                 save_config(self.config_path, updated)
             except (OSError, ValueError, TypeError):
-                logger.log("配置保存失败，请检查文件写入权限；当前设置未更改")
+                logger.log("配置保存失败，请检查当前用户的写入权限；当前设置未更改")
                 return False
             self.cfg = updated
             if "username" in values or "password" in values:

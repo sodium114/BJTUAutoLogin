@@ -6,6 +6,9 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import winreg
+
+REGISTRY_KEY = r"Software\BJTUAutoLogin"
 
 DEFAULTS = {
     "username": "", "password": "", "check_interval": 60,
@@ -59,16 +62,36 @@ def normalize(raw):
     return cfg
 
 
-def load_config(path):
+def load_config(path=None, legacy_dir=None):
     """Return (config, warning). Legacy plaintext remains readable."""
     try:
-        raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        if path is None:
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, REGISTRY_KEY) as key:
+                    value, kind = winreg.QueryValueEx(key, "Config")
+                if kind != winreg.REG_SZ:
+                    raise ValueError("invalid registry value")
+            except FileNotFoundError:
+                if legacy_dir is not None:
+                    for legacy in (legacy_dir / "config.json", legacy_dir / "resources" / "config.json"):
+                        if legacy.is_file():
+                            cfg, warning = load_config(legacy)
+                            if not warning:
+                                try:
+                                    save_config(None, cfg)
+                                except (ValueError, OSError):
+                                    warning = "旧配置已读取，但未能保存到当前用户设置"
+                            return cfg, warning
+                return dict(DEFAULTS), ""
+        else:
+            value = Path(path).read_text(encoding="utf-8-sig")
+        raw = json.loads(value)
         if not isinstance(raw, dict):
             raise ValueError("configuration must be an object")
     except FileNotFoundError:
         return dict(DEFAULTS), ""
     except (OSError, ValueError):
-        return dict(DEFAULTS), "配置文件无法读取，已使用默认设置；原文件未覆盖"
+        return dict(DEFAULTS), "配置无法读取，已使用默认设置"
     protected = raw.pop("password_protected", None)
     if protected is not None:
         try:
@@ -87,6 +110,12 @@ def save_config(path, cfg):
     if password:
         data["password_protected"] = base64.b64encode(
             _protect(password.encode("utf-8"))).decode("ascii")
+    if path is None:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, REGISTRY_KEY,
+                                access=winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "Config", 0, winreg.REG_SZ,
+                              json.dumps(data, ensure_ascii=False))
+        return
     path = Path(path)
     temporary = None
     try:

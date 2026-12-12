@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import uuid
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -28,6 +29,29 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(data["username"], "student")
             self.assertEqual(data["retry_interval"], 10)
             self.assertFalse(warning)
+
+    def test_registry_save_reload_and_legacy_import(self):
+        subkey = rf"Software\BJTUAutoLoginTest-{uuid.uuid4()}"
+        with tempfile.TemporaryDirectory() as directory, patch.object(config, "REGISTRY_KEY", subkey):
+            folder = Path(directory)
+            self.assertEqual(config.load_config(legacy_dir=folder), (config.DEFAULTS, ""))
+            legacy = folder / "config.json"
+            legacy.write_text('{"username":"previous","password":"legacy-pass"}')
+            try:
+                cfg, warning = config.load_config(legacy_dir=folder)
+                self.assertFalse(warning)
+                self.assertEqual(cfg["password"], "legacy-pass")
+                legacy.unlink()
+                self.assertEqual(config.load_config(legacy_dir=folder), (cfg, ""))
+                cfg.update(auto_reconnect=False, password="new-password")
+                config.save_config(None, cfg)
+                self.assertEqual(config.load_config(), (cfg, ""))
+                with config.winreg.OpenKey(config.winreg.HKEY_CURRENT_USER, subkey) as key:
+                    value, _ = config.winreg.QueryValueEx(key, "Config")
+                    self.assertNotIn("new-password", value)
+                self.assertFalse(list(folder.iterdir()))
+            finally:
+                config.winreg.DeleteKey(config.winreg.HKEY_CURRENT_USER, subkey)
 
     def test_corrupt_config_is_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -219,8 +243,7 @@ class AppTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.logger = Logger(str(Path(self.temp.name) / "test.log"))
-        self.addCleanup(self.logger._handler.close)
+        self.logger = Logger()
         patcher = patch("main.logger", self.logger)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -325,21 +348,18 @@ class AppTests(unittest.TestCase):
 
 class LogTests(unittest.TestCase):
     def test_bounded_tail_clear_and_newline_safety(self):
-        with tempfile.TemporaryDirectory() as directory:
-            logger = Logger(str(Path(directory) / "test.log"))
-            try:
-                for number in range(100):
-                    logger.log(f"entry {number}")
-                self.assertEqual(len(logger.tail()), 60)
-                self.assertIn("entry 99", logger.tail()[-1])
-                logger.log("message\nforged record")
-                self.assertIn("message forged record", logger.tail()[-1])
-                self.assertTrue(logger.clear())
-                self.assertEqual(len(logger.tail()), 1)
-                logger.log("after clear")
-                self.assertIn("after clear", logger.tail()[-1])
-            finally:
-                logger._handler.close()
+        logger = Logger()
+        for number in range(100):
+            logger.log(f"entry {number}")
+        self.assertEqual(len(logger.tail()), 60)
+        self.assertIn("entry 99", logger.tail()[-1])
+        logger.log("message\nforged record")
+        self.assertIn("message forged record", logger.tail()[-1])
+        self.assertTrue(logger.clear())
+        self.assertEqual(len(logger.tail()), 1)
+        logger.log("after clear")
+        self.assertIn("after clear", logger.tail()[-1])
+
 
 
 if __name__ == "__main__":

@@ -71,7 +71,7 @@ $('saveBtn').addEventListener('click', async () => {
     if (!username || !password) { feedback('请填写学号和密码后再保存。', 'error'); return; }
     await busy($('saveBtn'), async () => {
         const saved = await api().save_config(username, password);
-        feedback(saved ? '账号已保存，下次启动将自动填充。' : '保存失败，请检查配置文件写入权限。', saved ? 'success' : 'error');
+        feedback(saved ? '账号已保存，下次启动将自动填充。' : '保存失败，请检查当前用户的写入权限。', saved ? 'success' : 'error');
     }, '保存中…');
 });
 $('refreshBtn').addEventListener('click', async () => {

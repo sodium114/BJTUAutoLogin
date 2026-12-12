@@ -3,11 +3,13 @@ import hashlib
 import html
 import json
 import re
+import ssl
 from datetime import datetime
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
 import requests
+import truststore
 
 BASE_URL = "https://service.bjtu.edu.cn/"
 TIMEOUT = (8, 20)
@@ -99,6 +101,14 @@ def _bootstrap_user(text):
     return {}
 
 
+class _CampusTLSAdapter(requests.adapters.HTTPAdapter):
+    """Let Windows build the chain if the portal omits an intermediate."""
+
+    def init_poolmanager(self, connections, maxsize, block=False, **kwargs):
+        kwargs["ssl_context"] = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        super().init_poolmanager(connections, maxsize, block=block, **kwargs)
+
+
 class SelfService:
     """Authenticate and expose only read operations from the official portal."""
 
@@ -109,6 +119,7 @@ class SelfService:
         # Campus services must use the campus route, just like Portal.login.
         # Inheriting Windows/environment proxies can send this request off campus.
         self.session.trust_env = False
+        self.session.mount(BASE_URL, _CampusTLSAdapter())
         self.session.headers.update({"User-Agent": "BJTUAutoLogin/1.2"})
 
     def close(self):
